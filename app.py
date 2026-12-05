@@ -122,7 +122,7 @@ with st.sidebar:
         "**TA:** Typical Angina\n\n"
         "**ASY:** Asymptomatic"
     )
-    st.warning("⚠️ For educational purposes only. This is not medical advice.")
+
 
 # ---------- Inputs ----------
 tab1, tab2, tab3 = st.tabs(["👤 Personal", "🩺 Vitals", "📈 ECG & Exercise"])
