@@ -13,37 +13,77 @@ st.set_page_config(
 st.markdown(
     """
     <style>
+    .stApp {
+        background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #3b0a45 100%);
+        color: #f1f5f9;
+    }
     .main-title {
         text-align: center;
-        font-size: 2.4rem;
-        font-weight: 800;
+        font-size: 2.8rem;
+        font-weight: 900;
         margin-bottom: 0;
+        background: linear-gradient(90deg, #f43f5e, #f59e0b, #22d3ee);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
     }
     .sub-title {
         text-align: center;
-        color: #888;
+        color: #c4b5fd;
         margin-bottom: 1.5rem;
+        font-size: 1.05rem;
     }
+    /* Tabs */
+    button[data-baseweb="tab"] {
+        font-weight: 700;
+        font-size: 1rem;
+        color: #e2e8f0;
+    }
+    button[data-baseweb="tab"][aria-selected="true"] { color: #22d3ee; }
+    div[data-baseweb="tab-highlight"] { background-color: #22d3ee !important; }
+    /* Labels */
+    label, .stMarkdown p, .stSlider label { color: #e2e8f0 !important; }
+    /* Result cards */
     .result-card {
-        padding: 1.5rem;
-        border-radius: 16px;
+        padding: 1.6rem;
+        border-radius: 18px;
         text-align: center;
         margin-top: 1rem;
+        box-shadow: 0 8px 30px rgba(0,0,0,0.35);
     }
-    .result-high { background: #3b1219; border: 2px solid #ef4444; color: #fecaca; }
-    .result-low  { background: #0f2a1c; border: 2px solid #22c55e; color: #bbf7d0; }
-    .result-card h2 { margin: 0; }
+    .result-card h2 { margin: 0 0 .4rem 0; color: #ffffff; }
+    .result-card p { margin: 0; color: #ffffff; opacity: .95; }
+    .result-high { background: linear-gradient(135deg, #be123c, #f43f5e); }
+    .result-low  { background: linear-gradient(135deg, #047857, #10b981); }
+    /* Metric */
+    div[data-testid="stMetric"] {
+        background: rgba(255,255,255,0.08);
+        border: 1px solid rgba(255,255,255,0.15);
+        padding: 1rem;
+        border-radius: 14px;
+    }
+    div[data-testid="stMetricValue"] { color: #fbbf24; font-weight: 800; }
+    div[data-testid="stMetricLabel"] p { color: #c4b5fd !important; }
+    /* Predict button */
     div.stButton > button {
         width: 100%;
-        height: 3rem;
-        font-size: 1.1rem;
-        font-weight: 700;
-        border-radius: 12px;
-        background: linear-gradient(90deg, #ef4444, #f97316);
+        height: 3.2rem;
+        font-size: 1.15rem;
+        font-weight: 800;
+        border-radius: 14px;
+        background: linear-gradient(90deg, #f43f5e, #f59e0b);
         color: white;
         border: none;
+        box-shadow: 0 6px 20px rgba(244,63,94,0.4);
     }
-    div.stButton > button:hover { opacity: 0.9; color: white; }
+    div.stButton > button:hover { transform: translateY(-2px); color: white; }
+    /* Progress bar */
+    div[data-testid="stProgress"] > div > div > div > div {
+        background: linear-gradient(90deg, #22d3ee, #f59e0b, #f43f5e);
+    }
+    /* Sidebar */
+    section[data-testid="stSidebar"] {
+        background: linear-gradient(180deg, #1e1b4b, #312e81);
+    }
     </style>
     """,
     unsafe_allow_html=True,
@@ -64,7 +104,7 @@ model, scaler, expected_columns = load_artifacts()
 # ---------- Header ----------
 st.markdown('<p class="main-title">❤️ Heart Disease Predictor</p>', unsafe_allow_html=True)
 st.markdown(
-    '<p class="sub-title">Made by Gagan · Fill the details below and click Predict</p>',
+    '<p class="sub-title">Built by Gagan · Enter the details below and click Predict</p>',
     unsafe_allow_html=True,
 )
 
@@ -72,12 +112,17 @@ st.markdown(
 with st.sidebar:
     st.header("ℹ️ About")
     st.write(
-        "Ye app KNN machine learning model use karta hai jo patient ke "
-        "health parameters se heart disease ka risk predict karta hai."
+        "This app uses a KNN machine learning model to estimate the risk "
+        "of heart disease from a patient's health parameters."
     )
     st.markdown("**Chest Pain Types**")
-    st.caption("ATA: Atypical Angina\n\nNAP: Non-Anginal Pain\n\nTA: Typical Angina\n\nASY: Asymptomatic")
-    st.warning("⚠️ Sirf educational purpose ke liye hai. Real medical advice nahi hai.")
+    st.info(
+        "**ATA:** Atypical Angina\n\n"
+        "**NAP:** Non-Anginal Pain\n\n"
+        "**TA:** Typical Angina\n\n"
+        "**ASY:** Asymptomatic"
+    )
+    st.warning("⚠️ For educational purposes only. This is not medical advice.")
 
 # ---------- Inputs ----------
 tab1, tab2, tab3 = st.tabs(["👤 Personal", "🩺 Vitals", "📈 ECG & Exercise"])
@@ -159,7 +204,7 @@ if st.button("🔍 Predict"):
     if prediction == 1:
         st.markdown(
             '<div class="result-card result-high"><h2>⚠️ High Risk of Heart Disease</h2>'
-            "<p>Please consult a doctor for proper checkup.</p></div>",
+            "<p>Please consult a doctor for a proper checkup.</p></div>",
             unsafe_allow_html=True,
         )
     else:
