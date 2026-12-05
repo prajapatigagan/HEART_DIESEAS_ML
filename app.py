@@ -2,52 +2,189 @@ import pandas as pd
 import streamlit as st
 import joblib
 
-model=joblib.load("KNN_heart.pkl")
-scaler=joblib.load("scaler.pkl")
-expected_columns=joblib.load("columns.pkl")
+# ---------- Page config ----------
+st.set_page_config(
+    page_title="Heart Disease Predictor",
+    page_icon="❤️",
+    layout="centered",
+)
 
-st.title("Heart stroke prediction by Gagan...")
-st.markdown("Provide the following details")
+# ---------- Custom CSS ----------
+st.markdown(
+    """
+    <style>
+    .main-title {
+        text-align: center;
+        font-size: 2.4rem;
+        font-weight: 800;
+        margin-bottom: 0;
+    }
+    .sub-title {
+        text-align: center;
+        color: #888;
+        margin-bottom: 1.5rem;
+    }
+    .result-card {
+        padding: 1.5rem;
+        border-radius: 16px;
+        text-align: center;
+        margin-top: 1rem;
+    }
+    .result-high { background: #3b1219; border: 2px solid #ef4444; color: #fecaca; }
+    .result-low  { background: #0f2a1c; border: 2px solid #22c55e; color: #bbf7d0; }
+    .result-card h2 { margin: 0; }
+    div.stButton > button {
+        width: 100%;
+        height: 3rem;
+        font-size: 1.1rem;
+        font-weight: 700;
+        border-radius: 12px;
+        background: linear-gradient(90deg, #ef4444, #f97316);
+        color: white;
+        border: none;
+    }
+    div.stButton > button:hover { opacity: 0.9; color: white; }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
-age=st.slider("Age",18,100,40)
-sex=st.selectbox("SEX",['M','F'])
-chest_pain=st.selectbox("Chest Pain Type",["ATA","NAP","TA","ASY"])
-resting_bp=st.number_input("Resting Blood Pressure (mm Hg)",80,200,120)
-cholesterol=st.number_input("Cholesterol (mg/dl)",100,600,200)
-fasting_bs=st.selectbox("Fasting Blood Sugar >120 mg/dl",[0,1])
-resting_ecg=st.selectbox("Resting ECG",["Normal","ST","LVH"])
-max_hr=st.slider("Max Heart Rate",60,220,150)
-exercise_angina=st.selectbox("Exercise-Induced Angina",["Y","N"])
-oldpeak=st.slider("Oldpeak(ST Depression)",0.0,6.0,1.0)
-st_slop=st.selectbox("St Slop",["Up","Flat","Down"])
 
-if st.button("Predict"):
-    raw_input={
-        'Age':age,
-        'RestingBP':resting_bp,
-        'Cholesterol':cholesterol,
-        'FastingBS':fasting_bs,
-        'MaxHR':max_hr,
-        'Oldpeak':oldpeak,
-        'Sex_'+sex:1,
-        'ChestPainType_'+chest_pain:1,
-        'RestingECG_'+resting_ecg:1,
-        'ExerciseAngina_'+exercise_angina:1,
-        'ST_Slop_'+st_slop:1
+# ---------- Load model files (cached) ----------
+@st.cache_resource
+def load_artifacts():
+    model = joblib.load("KNN_heart.pkl")
+    scaler = joblib.load("scaler.pkl")
+    columns = joblib.load("columns.pkl")
+    return model, scaler, columns
+
+
+model, scaler, expected_columns = load_artifacts()
+
+# ---------- Header ----------
+st.markdown('<p class="main-title">❤️ Heart Disease Predictor</p>', unsafe_allow_html=True)
+st.markdown(
+    '<p class="sub-title">Made by Gagan · Fill the details below and click Predict</p>',
+    unsafe_allow_html=True,
+)
+
+# ---------- Sidebar ----------
+with st.sidebar:
+    st.header("ℹ️ About")
+    st.write(
+        "Ye app KNN machine learning model use karta hai jo patient ke "
+        "health parameters se heart disease ka risk predict karta hai."
+    )
+    st.markdown("**Chest Pain Types**")
+    st.caption("ATA: Atypical Angina\n\nNAP: Non-Anginal Pain\n\nTA: Typical Angina\n\nASY: Asymptomatic")
+    st.warning("⚠️ Sirf educational purpose ke liye hai. Real medical advice nahi hai.")
+
+# ---------- Inputs ----------
+tab1, tab2, tab3 = st.tabs(["👤 Personal", "🩺 Vitals", "📈 ECG & Exercise"])
+
+with tab1:
+    c1, c2 = st.columns(2)
+    with c1:
+        age = st.slider("Age", 18, 100, 40)
+    with c2:
+        sex = st.selectbox("Sex", ["M", "F"], format_func=lambda x: "Male" if x == "M" else "Female")
+    chest_pain = st.selectbox(
+        "Chest Pain Type",
+        ["ATA", "NAP", "TA", "ASY"],
+        format_func=lambda x: {
+            "ATA": "ATA - Atypical Angina",
+            "NAP": "NAP - Non-Anginal Pain",
+            "TA": "TA - Typical Angina",
+            "ASY": "ASY - Asymptomatic",
+        }[x],
+    )
+
+with tab2:
+    c1, c2 = st.columns(2)
+    with c1:
+        resting_bp = st.number_input("Resting BP (mm Hg)", 80, 200, 120)
+    with c2:
+        cholesterol = st.number_input("Cholesterol (mg/dl)", 100, 600, 200)
+    fasting_bs = st.selectbox(
+        "Fasting Blood Sugar > 120 mg/dl",
+        [0, 1],
+        format_func=lambda x: "Yes" if x == 1 else "No",
+    )
+
+with tab3:
+    c1, c2 = st.columns(2)
+    with c1:
+        resting_ecg = st.selectbox("Resting ECG", ["Normal", "ST", "LVH"])
+        exercise_angina = st.selectbox(
+            "Exercise-Induced Angina",
+            ["Y", "N"],
+            format_func=lambda x: "Yes" if x == "Y" else "No",
+        )
+    with c2:
+        st_slop = st.selectbox("ST Slope", ["Up", "Flat", "Down"])
+        oldpeak = st.slider("Oldpeak (ST Depression)", 0.0, 6.0, 1.0)
+    max_hr = st.slider("Max Heart Rate", 60, 220, 150)
+
+st.divider()
+
+# ---------- Predict ----------
+if st.button("🔍 Predict"):
+    raw_input = {
+        "Age": age,
+        "RestingBP": resting_bp,
+        "Cholesterol": cholesterol,
+        "FastingBS": fasting_bs,
+        "MaxHR": max_hr,
+        "Oldpeak": oldpeak,
+        "Sex_" + sex: 1,
+        "ChestPainType_" + chest_pain: 1,
+        "RestingECG_" + resting_ecg: 1,
+        "ExerciseAngina_" + exercise_angina: 1,
+        "ST_Slop_" + st_slop: 1,
     }
 
-    input_df=pd.DataFrame([raw_input])
+    input_df = pd.DataFrame([raw_input])
 
     for col in expected_columns:
         if col not in input_df.columns:
-            input_df[col]=0
+            input_df[col] = 0
 
-    input_df=input_df[expected_columns]
+    input_df = input_df[expected_columns]
 
-    scaled_input =scaler.transform(input_df)
-    prediction=model.predict(scaled_input)[0]     
+    with st.spinner("Analyzing..."):
+        scaled_input = scaler.transform(input_df)
+        prediction = model.predict(scaled_input)[0]
+        proba = model.predict_proba(scaled_input)[0][1]  # P(heart disease)
 
-    if prediction==1:
-        st.error("High RIsk of Heart Disease")
+    if prediction == 1:
+        st.markdown(
+            '<div class="result-card result-high"><h2>⚠️ High Risk of Heart Disease</h2>'
+            "<p>Please consult a doctor for proper checkup.</p></div>",
+            unsafe_allow_html=True,
+        )
     else:
-        st.success("Low Risk of Heart Disease")
+        st.markdown(
+            '<div class="result-card result-low"><h2>✅ Low Risk of Heart Disease</h2>'
+            "<p>Keep up the healthy lifestyle!</p></div>",
+            unsafe_allow_html=True,
+        )
+
+    st.markdown("&nbsp;")
+    st.metric("Risk Probability", f"{proba * 100:.1f}%")
+    st.progress(float(proba))
+
+    with st.expander("📋 Input summary"):
+        st.dataframe(
+            pd.DataFrame(
+                {
+                    "Feature": ["Age", "Sex", "Chest Pain", "Resting BP", "Cholesterol",
+                                "Fasting BS", "Resting ECG", "Max HR", "Exercise Angina",
+                                "Oldpeak", "ST Slope"],
+                    "Value": [age, sex, chest_pain, resting_bp, cholesterol,
+                              fasting_bs, resting_ecg, max_hr, exercise_angina,
+                              oldpeak, st_slop],
+                }
+            ),
+            hide_index=True,
+            use_container_width=True,
+        )
